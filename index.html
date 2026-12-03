@@ -139,19 +139,21 @@
       </div>
     </div>
     <div class="chips">
-      <button class="chip" onclick="askPreset('Audit SOL')">Audit SOL</button>
+            <button class="chip" onclick="askPreset('Audit SOL')">Audit SOL</button>
       <button class="chip" onclick="askPreset('Audit JUP')">Audit JUP</button>
-Use code with caution.
-Top Liquidity Ratio
-24h Movers
+      <button class="chip" onclick="askPreset('Top liquidity ratio')">Top Liquidity Ratio</button>
+      <button class="chip" onclick="askPreset('Biggest 24h movers')">24h Movers</button>
+    </div>
+    <form class="chat-form" onsubmit="handlePrompt(event)">
+      <input id="promptInput" type="text" placeholder="Ask for a grounded Solana token memo or quote check...">
+      <button class="btn btn-sol" type="submit">Ask Agent</button>
+    </form>
+  </div>
+</div>
 
-
-
-Ask Agent
-
-
+<script>
 let tokens = [];
-let walletPubkey = null;
+ let walletPubkey = null;
 function addTrace(msg, cls="") {
 const el = document.getElementById("traceLog");
 el.innerHTML = "[" + new Date().toLocaleTimeString() + "] " + msg + "" + el.innerHTML;
