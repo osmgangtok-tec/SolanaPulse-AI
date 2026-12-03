@@ -237,18 +237,18 @@ const ath = (t.ath_change_percentage || 0).toFixed(1);
 const risk = classifyRisk(t);
 const priceStr = t.current_price < 1 ? "$" + t.current_price.toFixed(6) : "$" + t.current_price.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:4});
 const tr = document.createElement("tr");
-tr.innerHTML =
-"" + t.name + " (" + t.symbol.toUpperCase() + ") ↗" +
-"" + priceStr + "" +
-"" + (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%" +
-"" + volRatio + "%" +
-"" + ath + "%" +
-"" + risk.label + "" +
-"<button class='btn btn-dark' style='padding:4px 8px;font-size:11px;' onclick="auditToken('" + t.symbol.toUpperCase() + "')">Audit";
-tbody.appendChild(tr);
+    tr.innerHTML =
+      "<td><a class='token-link' href='https://coingecko.com" + t.id + "' target='_blank'>" + t.name + " (" + t.symbol.toUpperCase() + ") ↗</a></td>" +
+      "<td>" + priceStr + "</td>" +
+      "<td class='" + (chg >= 0 ? "green" : "red") + "'>" + (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%</td>" +
+      "<td>" + volRatio + "%</td>" +
+      "<td class='red'>" + ath + "%</td>" +
+      "<td><span class='risk-tag " + risk.cls + "'>" + risk.label + "</span></td>" +
+      "<td><button class='btn btn-dark' style='padding:4px 8px;font-size:11px;' onclick=\"auditToken('" + t.symbol.toUpperCase() + "')\">Audit</button></td>";
+    tbody.appendChild(tr);
 });
-}
-function auditToken(sym) {
+
+ function auditToken(sym) {
 const t = tokens.find(function(x) { return x.symbol.toUpperCase() === sym.toUpperCase(); });
 if (!t) {
 addChat("SOLANAPULSE AGENT", "Token " + sym + " not in top 15 loaded Solana list yet. Try SOL, JUP, RENDER, PYTH, BONK, WIF, or RAY.");
