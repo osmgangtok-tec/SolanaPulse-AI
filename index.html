@@ -248,58 +248,37 @@ const tr = document.createElement("tr");
     tbody.appendChild(tr);
 });
 
- function auditToken(sym) {
-const t = tokens.find(function(x) { return x.symbol.toUpperCase() === sym.toUpperCase(); });
-if (!t) {
-addChat("SOLANAPULSE AGENT", "Token " + sym + " not in top 15 loaded Solana list yet. Try SOL, JUP, RENDER, PYTH, BONK, WIF, or RAY.");
-return;
+function auditToken(sym) {
+  const t = tokens.find(function(x) { return x.symbol.toUpperCase() === sym.toUpperCase(); });
+  if (!t) {
+    addChat("SOLANAPULSE AGENT", "Token <strong>" + sym + "</strong> not in top 15 loaded Solana list yet. Try SOL, JUP, RENDER, PYTH, BONK, WIF, or RAY.");
+    return;
+  }
+  const volRatio = t.market_cap > 0 ? ((t.total_volume / t.market_cap) * 100).toFixed(2) : "0.00";
+  const risk = classifyRisk(t);
+  const priceStr = t.current_price < 1 ? "$" + t.current_price.toFixed(6) : "$" + t.current_price.toFixed(4);
+  document.getElementById("quoteSym").value = t.symbol.toUpperCase();
+  document.getElementById("quotePrice").value = t.current_price;
+  addTrace("Generated grounded due-diligence memo for " + t.name + " (" + t.symbol.toUpperCase() + ")", "green");
+  addChat("SOLANAPULSE AGENT", "<strong>Grounded Due-Diligence Memo: " + t.name + " (" + t.symbol.toUpperCase() + ")</strong><br>• <strong>Live Price:</strong> " + priceStr + " (24h: " + (t.price_change_percentage_24h || 0).toFixed(2) + "%)<br>• <strong>24h Volume / Market Cap:</strong> $" + t.total_volume.toLocaleString() + " / $" + t.market_cap.toLocaleString() + " (<strong>" + volRatio + "% turnover</strong>)<br>• <strong>ATH Drawdown:</strong> " + (t.ath_change_percentage || 0).toFixed(2) + "% from ATH ($" + t.ath + ")<br>• <strong>Guardrail Verdict:</strong> <span class='risk-tag " + risk.cls + "'>" + risk.label + "</span><br><a href='https://coingecko.com" + t.id + "' target='_blank' style='color:#a3e635;font-size:11px;'>Verify raw data on CoinGecko ↗</a>");
 }
-const volRatio = t.market_cap > 0 ? ((t.total_volume / t.market_cap) * 100).toFixed(2) : "0.00";
-const risk = classifyRisk(t);
-const priceStr = t.current_price < 1 ? "$" + t.current_price.toFixed(6) : "$" + t.current_price.toFixed(4);
-document.getElementById("quoteSym").value = t.symbol.toUpperCase();
-document.getElementById("quotePrice").value = t.current_price;
-addTrace("Generated grounded due-diligence memo for " + t.name + " (" + t.symbol.toUpperCase() + ")", "green");
-addChat("SOLANAPULSE AGENT",
-"Grounded Due-Diligence Memo: " + t.name + " (" + t.symbol.toUpperCase() + ")
-" +
-"• Live Price: " + priceStr + " (24h: " + (t.price_change_percentage_24h || 0).toFixed(2) + "%)
-" +
-"• 24h Volume / Market Cap: $" + t.total_volume.toLocaleString() + " / $" + t.market_cap.toLocaleString() + " (" + volRatio + "% turnover)
-" +
-"• ATH Drawdown: " + (t.ath_change_percentage || 0).toFixed(2) + "% from ATH ($" + t.ath + ")
-" +
-"• Guardrail Verdict: " + risk.label + "
-" +
-"Verify raw data on CoinGecko ↗"
-);
-}
+
 function runSwapGuard() {
-const sym = document.getElementById("quoteSym").value.trim().toUpperCase();
-const quote = parseFloat(document.getElementById("quotePrice").value);
-const t = tokens.find(function(x) { return x.symbol.toUpperCase() === sym; });
-if (!t || isNaN(quote) || quote <= 0) {
-alert("Enter a loaded Solana token symbol (e.g. JUP, SOL, BONK) and valid quote price.");
-return;
-}
-const gapPct = ((quote - t.current_price) / t.current_price) * 100;
-const blocked = Math.abs(gapPct) > 2.0;
-addTrace("Swap Guard checked " + sym + " quote $" + quote + " vs CoinGecko $" + t.current_price + " (" + gapPct.toFixed(2) + "%)", blocked ? "red" : "green");
-addChat("SOLANAPULSE AGENT",
-"Swap-Quote Price Guard (" + sym + ")
-" +
-"• Proposed DEX Quote: $" + quote + "
-" +
-"• CoinGecko Reference Price: $" + t.current_price + "
-" +
-"• Spread / Slippage Gap: " + (gapPct >= 0 ? "+" : "") + gapPct.toFixed(2) + "%
-" +
-"• Decision: " + (blocked ? "BLOCKED (>2.0% deviation from CoinGecko market price)" : "APPROVED (Within 2.0% safe execution band)") + ""
-);
+  const sym = document.getElementById("quoteSym").value.trim().toUpperCase();
+  const quote = parseFloat(document.getElementById("quotePrice").value);
+  const t = tokens.find(function(x) { return x.symbol.toUpperCase() === sym; });
+  if (!t || isNaN(quote) || quote <= 0) {
+    alert("Enter a loaded Solana token symbol (e.g. JUP, SOL, BONK) and valid quote price.");
+    return;
+  }
+  const gapPct = ((quote - t.current_price) / t.current_price) * 100;
+  const blocked = Math.abs(gapPct) > 2.0;
+  addTrace("Swap Guard checked " + sym + " quote $" + quote + " vs CoinGecko $" + t.current_price + " (" + gapPct.toFixed(2) + "%)", blocked ? "red" : "green");
+  addChat("SOLANAPULSE AGENT", "<strong>Swap-Quote Price Guard (" + sym + ")</strong><br>• <strong>Proposed DEX Quote:</strong> $" + quote + "<br>• <strong>CoinGecko Reference Price:</strong> $" + t.current_price + "<br>• <strong>Spread / Slippage Gap:</strong> " + (gapPct >= 0 ? "+" : "") + gapPct.toFixed(2) + "%<br>• <strong>Decision:</strong> <strong class='" + (blocked ? "red" : "green") + "'>" + (blocked ? "BLOCKED (>2.0% deviation from CoinGecko market price)" : "APPROVED (Within 2.0% safe execution band)") + "</strong>");
 }
 function askPreset(q) {
-document.getElementById("promptInput").value = q;
-handlePrompt(new Event("submit"));
+  document.getElementById("promptInput").value = q;
+  handlePrompt(new Event("submit"));
 }
 function handlePrompt(e) {
 e.preventDefault();
