@@ -168,7 +168,7 @@ function addChat(sender, html, isUser) {
 
 async function fetchSolanaRpc() {
   try {
-    const res = await fetch("https://solana.com", {
+    const res = await fetch("https://api.devnet.solana.com", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getSlot" })
@@ -196,7 +196,7 @@ async function connectSolana() {
     document.getElementById("solBtn").textContent = walletPubkey.slice(0, 4) + "..." + walletPubkey.slice(-4);
     document.getElementById("solAddr").textContent = walletPubkey.slice(0, 8) + "..." + walletPubkey.slice(-6);
     addTrace("Connected Solana wallet: " + walletPubkey, "green");
-    const balRes = await fetch("https://solana.com", {
+    const balRes = await fetch("https://api.devnet.solana.com", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [walletPubkey] })
@@ -212,7 +212,7 @@ async function connectSolana() {
 
 async function fetchCoinGecko() {
   try {
-    const url = "https://coingecko.com";
+    const url = "https://api.coingecko.com";
     const res = await fetch(url);
     const data = await res.json();
     if (!Array.isArray(data)) throw new Error("Rate limit");
