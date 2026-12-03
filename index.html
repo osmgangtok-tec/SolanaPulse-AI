@@ -153,100 +153,101 @@
 
 <script>
 let tokens = [];
- let walletPubkey = null;
-function addTrace(msg, cls="") {
-const el = document.getElementById("traceLog");
-el.innerHTML = "[" + new Date().toLocaleTimeString() + "] " + msg + "" + el.innerHTML;
+let walletPubkey = null;
+
+function addTrace(msg, cls) {
+  const el = document.getElementById("traceLog");
+  el.innerHTML = "<div class='" + (cls || "") + "'>[" + new Date().toLocaleTimeString() + "] " + msg + "</div>" + el.innerHTML;
 }
-function addChat(sender, html, isUser=false) {
-const body = document.getElementById("chatBody");
-body.innerHTML += "" + sender + "" + html + "";
-body.scrollTop = body.scrollHeight;
+
+function addChat(sender, html, isUser) {
+  const body = document.getElementById("chatBody");
+  body.innerHTML += "<div class='msg " + (isUser ? "msg-user" : "msg-ai") + "'><div style='font-size:11px;font-weight:700;color:" + (isUser ? "#c084fc" : "#14f195") + ";margin-bottom:4px;'>" + sender + "</div>" + html + "</div>";
+  body.scrollTop = body.scrollHeight;
 }
+
 async function fetchSolanaRpc() {
-try {
-const res = await fetch("solana.com", {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getSlot" })
-});
-const data = await res.json();
-if (data && data.result) {
-document.getElementById("solSlot").textContent = "#" + data.result.toLocaleString();
-document.getElementById("solNet").textContent = "Solana Devnet RPC Live";
-addTrace("Solana RPC getSlot() verified: #" + data.result, "purple");
+  try {
+    const res = await fetch("https://solana.com", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getSlot" })
+    });
+    const data = await res.json();
+    if (data && data.result) {
+      document.getElementById("solSlot").textContent = "#" + data.result.toLocaleString();
+      document.getElementById("solNet").textContent = "Solana Devnet RPC Live";
+      addTrace("Solana RPC getSlot() verified: #" + data.result, "purple");
+    }
+  } catch (e) {
+    document.getElementById("solSlot").textContent = "RPC Ready";
+  }
 }
-} catch (e) {
-document.getElementById("solSlot").textContent = "RPC Ready";
-}
-}
+
 async function connectSolana() {
-const provider = (window.phantom && window.phantom.solana) || window.solana;
-if (!provider) {
-alert("No Solana wallet extension detected (Phantom, Solflare, or MetaMask Solana).");
-return;
+  const provider = (window.phantom && window.phantom.solana) || window.solana;
+  if (!provider) {
+    alert("No Solana wallet extension detected (Phantom, Solflare, or MetaMask Solana).");
+    return;
+  }
+  try {
+    const resp = await provider.connect();
+    walletPubkey = resp.publicKey.toString();
+    document.getElementById("solBtn").textContent = walletPubkey.slice(0, 4) + "..." + walletPubkey.slice(-4);
+    document.getElementById("solAddr").textContent = walletPubkey.slice(0, 8) + "..." + walletPubkey.slice(-6);
+    addTrace("Connected Solana wallet: " + walletPubkey, "green");
+    const balRes = await fetch("https://solana.com", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [walletPubkey] })
+    });
+    const balJson = await balRes.json();
+    const sol = ((balJson.result && balJson.result.value) || 0) / 1e9;
+    document.getElementById("solBal").textContent = sol.toFixed(4) + " SOL";
+    addTrace("Verified on-chain balance: " + sol.toFixed(4) + " SOL", "green");
+  } catch (err) {
+    addTrace("Wallet notice: " + err.message, "amber");
+  }
 }
-try {
-const resp = await provider.connect();
-walletPubkey = resp.publicKey.toString();
-document.getElementById("solBtn").textContent = walletPubkey.slice(0,4) + "..." + walletPubkey.slice(-4);
-document.getElementById("solAddr").textContent = walletPubkey.slice(0,8) + "..." + walletPubkey.slice(-6);
-addTrace("Connected Solana wallet: " + walletPubkey, "green");
-const balRes = await fetch("solana.com", {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [walletPubkey] })
-});
-const balJson = await balRes.json();
-const sol = ((balJson.result && balJson.result.value) || 0) / 1e9;
-document.getElementById("solBal").textContent = sol.toFixed(4) + " SOL";
-addTrace("Verified on-chain balance: " + sol.toFixed(4) + " SOL", "green");
-} catch (err) {
-addTrace("Wallet notice: " + err.message, "amber");
-}
-}
+
 async function fetchCoinGecko() {
-try {
-const url = "coingecko.com";
-const res = await fetch(url);
-const data = await res.json();
-if (!Array.isArray(data)) throw new Error("Rate limit");
-tokens = data;
-document.getElementById("tokCount").textContent = tokens.length;
-document.getElementById("lastSync").textContent = "Synced " + new Date().toLocaleTimeString() + " · CoinGecko API";
-addTrace("Fetched " + tokens.length + " live Solana tokens from coingecko.com", "green");
-renderTable();
-} catch (err) {
-addTrace("CoinGecko API notice: " + err.message + " (click Refresh Live Data in 10s)", "amber");
+  try {
+    const url = "https://coingecko.com";
+    const res = await fetch(url);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error("Rate limit");
+    tokens = data;
+    document.getElementById("tokCount").textContent = tokens.length;
+    document.getElementById("lastSync").textContent = "Synced " + new Date().toLocaleTimeString() + " · CoinGecko API";
+    addTrace("Fetched " + tokens.length + " live Solana tokens from ://coingecko.com", "green");
+    renderTable();
+  } catch (err) {
+    addTrace("CoinGecko API notice: " + err.message + " (click Refresh Live Data in 10s)", "amber");
+  }
 }
-}
+
 function classifyRisk(t) {
-const volRatio = t.market_cap > 0 ? (t.total_volume / t.market_cap) : 0;
-const athDrop = Math.abs(t.ath_change_percentage || 0);
-if (t.market_cap >= 1000000000 && volRatio >= 0.03) return { label: "LOW RISK", cls: "r-low" };
-if (volRatio >= 0.02 && athDrop < 85) return { label: "MODERATE", cls: "r-med" };
-return { label: "HIGH VOL", cls: "r-high" };
+  const volRatio = t.market_cap > 0 ? (t.total_volume / t.market_cap) : 0;
+  const athDrop = Math.abs(t.ath_change_percentage || 0);
+  if (t.market_cap >= 1000000000 && volRatio >= 0.03) return { label: "LOW RISK", cls: "r-low" };
+  if (volRatio >= 0.02 && athDrop < 85) return { label: "MODERATE", cls: "r-med" };
+  return { label: "HIGH VOL", cls: "r-high" };
 }
+
 function renderTable() {
-const tbody = document.getElementById("marketTable");
-tbody.innerHTML = "";
-tokens.forEach(function(t) {
-const chg = t.price_change_percentage_24h || 0;
-const volRatio = t.market_cap > 0 ? ((t.total_volume / t.market_cap) * 100).toFixed(2) : "0.00";
-const ath = (t.ath_change_percentage || 0).toFixed(1);
-const risk = classifyRisk(t);
-const priceStr = t.current_price < 1 ? "$" + t.current_price.toFixed(6) : "$" + t.current_price.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:4});
-const tr = document.createElement("tr");
-    tr.innerHTML =
-      "<td><a class='token-link' href='https://coingecko.com" + t.id + "' target='_blank'>" + t.name + " (" + t.symbol.toUpperCase() + ") ↗</a></td>" +
-      "<td>" + priceStr + "</td>" +
-      "<td class='" + (chg >= 0 ? "green" : "red") + "'>" + (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%</td>" +
-      "<td>" + volRatio + "%</td>" +
-      "<td class='red'>" + ath + "%</td>" +
-      "<td><span class='risk-tag " + risk.cls + "'>" + risk.label + "</span></td>" +
-      "<td><button class='btn btn-dark' style='padding:4px 8px;font-size:11px;' onclick=\"auditToken('" + t.symbol.toUpperCase() + "')\">Audit</button></td>";
+  const tbody = document.getElementById("marketTable");
+  tbody.innerHTML = "";
+  tokens.forEach(function(t) {
+    const chg = t.price_change_percentage_24h || 0;
+    const volRatio = t.market_cap > 0 ? ((t.total_volume / t.market_cap) * 100).toFixed(2) : "0.00";
+    const ath = (t.ath_change_percentage || 0).toFixed(1);
+    const risk = classifyRisk(t);
+    const priceStr = t.current_price < 1 ? "$" + t.current_price.toFixed(6) : "$" + t.current_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td><a class='token-link' href='https://coingecko.com" + t.id + "' target='_blank'>" + t.name + " (" + t.symbol.toUpperCase() + ") ↗</a></td><td>" + priceStr + "</td><td class='" + (chg >= 0 ? "green" : "red") + "'>" + (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%</td><td>" + volRatio + "%</td><td class='red'>" + ath + "%</td><td><span class='risk-tag " + risk.cls + "'>" + risk.label + "</span></td><td><button class='btn btn-dark' style='padding:4px 8px;font-size:11px;' onclick=\"auditToken('" + t.symbol.toUpperCase() + "')\">Audit</button></td>";
     tbody.appendChild(tr);
-});
+  });
+}
 
 function auditToken(sym) {
   const t = tokens.find(function(x) { return x.symbol.toUpperCase() === sym.toUpperCase(); });
@@ -276,41 +277,38 @@ function runSwapGuard() {
   addTrace("Swap Guard checked " + sym + " quote $" + quote + " vs CoinGecko $" + t.current_price + " (" + gapPct.toFixed(2) + "%)", blocked ? "red" : "green");
   addChat("SOLANAPULSE AGENT", "<strong>Swap-Quote Price Guard (" + sym + ")</strong><br>• <strong>Proposed DEX Quote:</strong> $" + quote + "<br>• <strong>CoinGecko Reference Price:</strong> $" + t.current_price + "<br>• <strong>Spread / Slippage Gap:</strong> " + (gapPct >= 0 ? "+" : "") + gapPct.toFixed(2) + "%<br>• <strong>Decision:</strong> <strong class='" + (blocked ? "red" : "green") + "'>" + (blocked ? "BLOCKED (>2.0% deviation from CoinGecko market price)" : "APPROVED (Within 2.0% safe execution band)") + "</strong>");
 }
+
 function askPreset(q) {
   document.getElementById("promptInput").value = q;
   handlePrompt(new Event("submit"));
 }
+
 function handlePrompt(e) {
-e.preventDefault();
-const inp = document.getElementById("promptInput");
-const text = inp.value.trim();
-if (!text) return;
-inp.value = "";
-addChat("YOU", text, true);
-const upper = text.toUpperCase();
-const matched = tokens.find(function(t) { return upper.includes(t.symbol.toUpperCase()) || upper.includes(t.name.toUpperCase()); });
-if (matched) {
-auditToken(matched.symbol);
-return;
-}
-if (upper.includes("LIQUIDITY") || upper.includes("RATIO") || upper.includes("VOLUME")) {
-const sorted = tokens.slice().sort(function(a,b) { return (b.total_volume/b.market_cap) - (a.total_volume/a.market_cap); }).slice(0,3);
-const lines = sorted.map(function(t, i) {
-return (i+1) + ". " + t.symbol.toUpperCase() + ": " + ((t.total_volume/t.market_cap)*100).toFixed(2) + "% Vol/MCap ($" + t.total_volume.toLocaleString() + " vol)";
- }).join("<br>");
+  e.preventDefault();
+  const inp = document.getElementById("promptInput");
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = "";
+  addChat("YOU", text, true);
+  const upper = text.toUpperCase();
+  const matched = tokens.find(function(t) { return upper.includes(t.symbol.toUpperCase()) || upper.includes(t.name.toUpperCase()); });
+  if (matched) {
+    auditToken(matched.symbol);
+    return;
+  }
+  if (upper.includes("LIQUIDITY") || upper.includes("RATIO") || upper.includes("VOLUME")) {
+    const sorted = tokens.slice().sort(function(a, b) { return (b.total_volume / b.market_cap) - (a.total_volume / a.market_cap); }).slice(0, 3);
+    const lines = sorted.map(function(t, i) { return (i + 1) + ". <strong>" + t.symbol.toUpperCase() + "</strong>: " + ((t.total_volume / t.market_cap) * 100).toFixed(2) + "% Vol/MCap ($" + t.total_volume.toLocaleString() + " vol)"; }).join("<br>");
     addChat("SOLANAPULSE AGENT", "<strong>Top Solana Liquidity Turnover (Live CoinGecko Data):</strong><br>" + lines);
     return;
   }
   if (upper.includes("MOVER") || upper.includes("24H") || upper.includes("GAIN")) {
-    const sorted = tokens.slice().sort(function(a,b) { return Math.abs(b.price_change_percentage_24h||0) - Math.abs(a.price_change_percentage_24h||0); }).slice(0,3);
-    const lines = sorted.map(function(t, i) {
-      const c = t.price_change_percentage_24h || 0;
-           return (i+1) + ". <strong>" + t.symbol.toUpperCase() + "</strong>: " + (c >= 0 ? "+" : "") + c.toFixed(2) + "% ($" + t.current_price + ")";
-    }).join("<br>");
+    const sorted = tokens.slice().sort(function(a, b) { return Math.abs(b.price_change_percentage_24h || 0) - Math.abs(a.price_change_percentage_24h || 0); }).slice(0, 3);
+    const lines = sorted.map(function(t, i) { const c = t.price_change_percentage_24h || 0; return (i + 1) + ". <strong>" + t.symbol.toUpperCase() + "</strong>: " + (c >= 0 ? "+" : "") + c.toFixed(2) + "% ($" + t.current_price + ")"; }).join("<br>");
     addChat("SOLANAPULSE AGENT", "<strong>Largest 24h Solana Movers (Live CoinGecko Data):</strong><br>" + lines);
     return;
   }
-   addChat("SOLANAPULSE AGENT", "Specify any Solana ticker from the live table (e.g. <strong>Audit SOL</strong>, <strong>Audit JUP</strong>, or <strong>Top Liquidity Ratio</strong>) and I will generate a data-grounded memo linked to CoinGecko.");
+  addChat("SOLANAPULSE AGENT", "Specify any Solana ticker from the live table (e.g. <strong>Audit SOL</strong>, <strong>Audit JUP</strong>, or <strong>Top Liquidity Ratio</strong>) and I will generate a data-grounded memo linked to CoinGecko.");
 }
 
 function fetchAllData() {
@@ -322,3 +320,4 @@ fetchAllData();
 </script>
 </body>
 </html>
+
