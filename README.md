@@ -19,3 +19,6 @@ SolanaPulse AI is an autonomous, data-grounded research and trade-protection cop
 1. Clone the repository: `git clone https://github.com`
 2. Copy `.env.example` to `.env` (optional—public CoinGecko `/api/v3` endpoints work immediately without a key).
 3. Open `index.html` in any modern browser or deploy directly via Vercel.
+
+## Screenshots
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/84f12270-39cc-4992-9ec0-38f65a116d6f" />
