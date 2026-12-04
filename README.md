@@ -5,8 +5,7 @@
 SolanaPulse AI is an autonomous, data-grounded research and trade-protection copilot for the Solana ecosystem. Every price, volume, market-cap turnover ratio, and ATH drawdown figure is fetched live from CoinGecko's API and linked directly to its underlying CoinGecko asset page—eliminating fabricated numbers.
 
 ## Live Demo
-- **Deployed App:** https://vercel.app
-
+- **Deployed App:** https://solanapulseai.vercel.app/)
 ## How CoinGecko API is Used
 - **Live Solana Ecosystem Market Feed (`/api/v3/coins/markets?vs_currency=usd&category=solana-ecosystem`):** Streams real-time prices, 24-hour percentage changes, 24-hour trading volume, market capitalization, and All-Time High (ATH) drawdown metrics for Solana ecosystem assets.
 - **Grounded Due-Diligence Memos & Swap-Quote Guard:** Compares proposed DEX swap execution prices against CoinGecko's live market reference price and flags/blocks trades exceeding a 2.0% deviation threshold.
